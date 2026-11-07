@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+dataset/raw_videos/*
+!dataset/raw_videos/.gitkeep
