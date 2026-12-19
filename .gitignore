@@ -5,3 +5,5 @@ __pycache__/
 
 dataset/raw_videos/*
 !dataset/raw_videos/.gitkeep
+dataset/input/road_video.mov
+dataset/output/detected_potholes.mp4src/main_backup.py

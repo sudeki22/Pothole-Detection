@@ -139,6 +139,9 @@ def process_image(image_path):
 
         x, y, w, h = cv2.boundingRect(contour)
 
+        if w < 25 or h < 15:
+            continue
+
         if h == 0:
             continue
 
@@ -183,6 +186,151 @@ def process_image(image_path):
     print("Candidate regions:", candidate_count)
     print("Results saved in dataset/output/")
 
+
+def process_video(video_path, output_path):
+    cap = cv2.VideoCapture(video_path)
+
+    if not cap.isOpened():
+        print("Error: Video could not be opened.")
+        return
+
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    writer = cv2.VideoWriter(
+        output_path,
+        fourcc,
+        fps,
+        (width, height)
+    )
+
+    if not writer.isOpened():
+        print("Error: Output video could not be created.")
+        cap.release()
+        return
+
+    clahe = cv2.createCLAHE(
+        clipLimit=2.0,
+        tileGridSize=(8, 8)
+    )
+
+    road_mask = np.zeros((height, width), dtype=np.uint8)
+
+    road_polygon = np.array([[
+        (int(width * 0.10), height),
+        (int(width * 0.20), int(height * 0.30)),
+        (int(width * 0.80), int(height * 0.30)),
+        (int(width * 0.90), height)
+    ]], dtype=np.int32)
+
+    cv2.fillPoly(road_mask, road_polygon, 255)
+
+    kernel = np.ones((3, 3), np.uint8)
+
+    frame_number = 0
+
+    while True:
+        ret, frame = cap.read()
+
+        if not ret:
+            break
+
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        enhanced = clahe.apply(gray)
+
+        blurred = cv2.GaussianBlur(
+            enhanced, (5, 5), 0
+        )
+
+        edges = cv2.Canny(blurred, 80, 180)
+
+        edges = cv2.bitwise_and(
+            edges,
+            edges,
+            mask=road_mask
+        )
+
+        closed = cv2.morphologyEx(
+            edges,
+            cv2.MORPH_CLOSE,
+            kernel,
+            iterations=1
+        )
+
+        contours, _ = cv2.findContours(
+            closed,
+            cv2.RETR_LIST,
+            cv2.CHAIN_APPROX_SIMPLE
+        )
+
+        candidate_boxes = []
+
+        for contour in contours:
+            area = cv2.contourArea(contour)
+
+            if area < 500 or area > 15000:
+                continue
+
+            x, y, w, h = cv2.boundingRect(contour)
+            if w < 25 or h < 15:
+                continue
+
+            if h == 0:
+                continue
+
+            aspect_ratio = w / h
+
+            if aspect_ratio < 0.5 or aspect_ratio > 3.5:
+                continue
+
+            candidate_boxes.append((x, y, w, h))
+
+        merged_boxes = merge_boxes(
+            candidate_boxes,
+            gap=25
+        )
+
+        result = frame.copy()
+
+        for x, y, w, h in merged_boxes:
+            cv2.rectangle(
+                result,
+                (x, y),
+                (x + w, y + h),
+                (0, 255, 0),
+                2
+            )
+
+            cv2.putText(
+                result,
+                "Possible Pothole",
+                (x, max(y - 10, 20)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (0, 255, 0),
+                2
+            )
+
+        writer.write(result)
+        frame_number += 1
+
+        if frame_number % 100 == 0:
+            print(
+                f"Processed {frame_number}/{total_frames} frames"
+            )
+
+    cap.release()
+    writer.release()
+
+    print("Video processing completed!")
+    print("Total processed frames:", frame_number)
+    print("Output saved:", output_path)
 if __name__ == "__main__":
     process_image("dataset/input/test.jpg")
-
+    process_video(
+        "dataset/input/road_video.mov",
+        "dataset/output/detected_potholes.mp4"
+    )
