@@ -100,10 +100,11 @@ Pothole-Detection/
 │   ├── output/
 │   └── annotations.json
 ├── src/
-│   ├── main.py
-│   ├── extract_frames.py
-│   ├── annotate_frames.py
-│   └── evaluate.py
+├── main.py
+├── ui.py
+├── extract_frames.py
+├── annotate_frames.py
+└── evaluate.py
 ├── README.md
 ├── requirements.txt
 └── .gitignore
@@ -114,3 +115,39 @@ Pothole-Detection/
 This project demonstrates a classical computer vision approach for identifying potential potholes in dashcam footage.
 
 Although the current method has limitations and produces false detections, it provides a working prototype and a foundation for future improvements using more advanced image processing and machine learning techniques.
+
+## Graphical User Interface (GUI)
+
+The project includes a desktop graphical user interface developed using Python Tkinter.
+
+The interface provides the following features:
+
+- Select an image for pothole detection.
+- Select a dashcam video for processing.
+- Run the pothole detection pipeline.
+- Open the generated detection result.
+
+### How to Run the GUI
+
+1. Activate the Python virtual environment:
+
+   ```bash
+   source .venv/bin/activate
+   ```
+
+2. Run the application from the project root directory:
+
+   ```bash
+   python src/ui.py
+   ```
+
+3. Select an image or video and click **RUN DETECTION**.
+
+### Output
+
+Generated results are saved in the `dataset/output/` directory.
+
+- Image result: `detections.jpg`
+- Video result: `detected_potholes.mp4`
+
+The GUI uses the existing image and video processing functions implemented in `src/main.py`.
